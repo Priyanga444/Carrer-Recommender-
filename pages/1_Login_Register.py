@@ -23,6 +23,19 @@ html, body, [class*="css"]{
     padding-right:2rem !important;
     padding-bottom:1rem !important;
 }
+            /* Admin Sidebar - Same as Career Recommender */
+section[data-testid="stSidebar"] {
+    background: linear-gradient(
+        180deg,
+        #2d2f8f 0%,
+        #1a1c6b 100%
+    ) !important;
+    border-right: none !important;
+}
+
+section[data-testid="stSidebar"] * {
+    color: white !important;
+}
 
 [data-testid="stHeader"]{
     background:transparent;
@@ -74,6 +87,7 @@ html, body, [class*="css"]{
     border-radius:10px !important;
     height:48px;
     font-weight:600;
+    padding:0.25rem 1rem !important;
 }
 
 .stButton > button:hover{

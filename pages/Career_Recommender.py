@@ -2,7 +2,9 @@ import streamlit as st
 import pickle
 import numpy as np
 import requests
-
+from backend.db_operations import (
+    save_student_profile, save_career_result
+)
 st.set_page_config(
     page_title="AI Career Path Recommender",
     page_icon="🎯",
@@ -13,11 +15,18 @@ st.set_page_config(
 st.markdown("""<style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 html, body, [class*="css"] { font-family: 'Inter', sans-serif !important; }
+
 div[data-testid="stHeader"] { display: none !important; }
 div[data-testid="stToolbar"] { display: none !important; }
 footer { display: none !important; }
-.main .block-container { padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
-
+.main .block-container {
+    padding-top: 0rem !important;
+    padding-bottom: 0rem !important;
+    padding-left: 0rem !important;
+    padding-right: 0rem !important;
+    margin-top: -2rem !important;
+    max-width: 100% !important;
+}
 /* Sidebar */
 section[data-testid="stSidebar"] {
     background: linear-gradient(180deg, #2d2f8f 0%, #1a1c6b 100%) !important;
@@ -68,12 +77,15 @@ section[data-testid="stSidebar"] .stTextInput label { color: #94a3b8 !important;
     background: linear-gradient(135deg, #4f46e5, #7c3aed) !important;
     color: white !important;
     border: none !important;
-    border-radius: 10px !important;
-    padding: 0.7rem 2rem !important;
-    font-size: 0.9rem !important;
-    font-weight: 700 !important;
+    border-radius: 14px !important;
+    padding: 0.9rem 2rem !important;
+    min-height: 55px !important;
+    min-width: 260px !important;
     width: 100% !important;
-    box-shadow: 0 4px 15px rgba(79,70,229,0.3) !important;
+    font-size: 1rem !important;
+    font-weight: 700 !important;
+        
+    box-shadow: 0 6px 20px rgba(79,70,229,0.35) !important;
 }
 .stButton > button:hover { background: linear-gradient(135deg, #4338ca, #6d28d9) !important; }
 
@@ -105,17 +117,26 @@ model, le_stream, le_interest, le_income, le_career = load_models()
 
 def call_groq(prompt, api_key):
     url = "https://api.groq.com/openai/v1/chat/completions"
-    headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
-    payload = {"model": "llama3-8b-8192",
-               "messages": [{"role": "user", "content": prompt}],
-               "max_tokens": 1200, "temperature": 0.7}
+
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json"
+    }
+
+    payload = {
+        "model": "llama-3.1-8b-instant",
+        "messages": [{"role": "user", "content": prompt}],
+        "max_tokens": 1200,
+        "temperature": 0.7
+    }
+
     try:
         resp = requests.post(url, headers=headers, json=payload, timeout=30)
         resp.raise_for_status()
         return resp.json()["choices"][0]["message"]["content"]
+
     except Exception as e:
         return None
-
 
 CAREER_DATA = {
     "Data Scientist / ML Engineer": {
@@ -266,7 +287,7 @@ CAREER_DATA = {
         "colleges": ["ACJ Chennai", "Madras Univ Journalism", "SRM Media School", "Loyola Media"],
         "college_types": ["Private", "Government", "Private", "Private"],
         "salary_start": "2.5L – 4L", "salary_5yr": "5L – 10L",
-        "about": "Journalists and media professionals gather, verify and report news. They work in print, digital, TV and radio media organizations.",
+        "about": "Journalists and media professionals logigather, verify and report news. They work in print, digital, TV and radio media organizations.",
         "skills": ["Writing", "Research", "Communication", "Digital Media"],
         "courses": ["B.A Journalism", "M.A Mass Communication", "Digital Journalism"],
         "jobs": ["Reporter", "Editor", "Content Creator", "PR Manager"],
@@ -298,19 +319,17 @@ CAREER_DATA = {
 
 # ── Login check ───────────────────────────────────────────────
 if "student" not in st.session_state or not st.session_state.student:
-    st.markdown("""<div style="display:flex;align-items:center;justify-content:center;min-height:80vh;background:#f8faff">
-<div style="background:white;border-radius:16px;padding:3rem 2.5rem;text-align:center;max-width:400px;box-shadow:0 4px 20px rgba(79,70,229,0.1)">
-<div style="font-size:3rem;margin-bottom:1rem">🔐</div>
-<div style="font-size:1.3rem;font-weight:700;color:#111;margin-bottom:8px">Login Required</div>
-<div style="font-size:0.88rem;color:#64748b;margin-bottom:1.5rem">Please login or register to get your AI career roadmap.</div>
-</div></div>""", unsafe_allow_html=True)
-    col1, col2, col3 = st.columns([3, 2, 3])
-    with col2:
+    st.markdown("""<div style="display:flex;justify-content:center;align-items:center;min-height:85vh;background:linear-gradient(135deg,#eef2ff,#f8faff);padding:20px"><div style="background:linear-gradient(135deg,#eef2ff,#f8faff);border:1px solid #d8d9ff;border-radius:24px;padding:5rem 3rem;text-align:center;width:520px;min-height:320px;box-shadow:0 10px 30px rgba(79,70,229,0.12)"><div style="font-size:4rem;margin-bottom:20px">🔐</div><div style="font-size:2rem;font-weight:700;color:#111827;margin-bottom:15px">Login Required</div><div style="color:#64748b;font-size:1rem;line-height:1.7">Please login or register to get your AI career roadmap.</div></div></div>""", unsafe_allow_html=True)
+    st.markdown("<div style='margin-top:1.5rem'></div>", unsafe_allow_html=True)
+    c1, c2, c3 = st.columns([3, 2, 3])
+    with c2:
         if st.button("🔐 Login / Register"):
             st.switch_page("pages/1_Login_Register.py")
+
+student = st.session_state.get("student", {})
+if not student:
     st.stop()
 
-student = st.session_state.student
 
 # ── Sidebar ───────────────────────────────────────────────────
 with st.sidebar:
@@ -353,6 +372,7 @@ with st.sidebar:
     except:
         api_key = st.text_input("Groq API Key (Free)", type="password", placeholder="gsk_xxxxxxxxxxxx")
         st.markdown("[Get your free key →](https://console.groq.com)")
+    
 
     lang = st.radio("Output Language", ["English", "Tamil"])
 
@@ -362,11 +382,9 @@ with st.sidebar:
 
 
 # ── Main area ─────────────────────────────────────────────────
-st.markdown("""<div style="background:#f8faff;min-height:100vh;padding:0">""", unsafe_allow_html=True)
-
+st.markdown("""<div style="background:linear-gradient(135deg,#eef2ff,#f8faff);padding:0">""", unsafe_allow_html=True)
 # Header banner
-st.markdown("""<div style="background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 100%);padding:1.5rem 2rem;display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem">
-<div>
+st.markdown("""<div style="background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 100%;padding:1.5rem 2rem;display:flex;align-items:center;justify-content:space-between;margin-top:-60px;margin-bottom:1.5rem"><div>
 <div style="font-size:1.6rem;font-weight:800;color:#fff">AI Career Path Recommender</div>
 <div style="font-size:0.82rem;color:rgba(255,255,255,0.7);margin-top:4px">For 12th & UG Students • Tamil Nadu • Free & AI Powered</div>
 </div>
@@ -428,6 +446,23 @@ Give: 1. Why this career suits (2 lines) 2. 5-year roadmap Year 1-5 3. Top 3 ski
         ai_response = None
         if api_key and api_key.startswith("gsk_"):
             ai_response = call_groq(prompt, api_key)
+            # ── Save to DB ────────────────────────────────────
+            if student:
+                try:
+                    r1 = save_student_profile(
+                        student["id"], stream, marks, interest,
+                        income, study_mode, hobbies or "", lang
+                    )
+                    r2 = save_career_result(
+                        student["id"],
+                        top3_careers,
+                        ai_response or "No AI roadmap.",
+                        info.get("salary_start", ""),
+                        info.get("salary_5yr", "")
+                    )
+                  
+                except Exception as e:
+                    st.error(f"❌ Error: {e}")
 
     st.markdown("""<div style="padding:0 1.5rem 1.5rem;background:#f8faff">""", unsafe_allow_html=True)
 

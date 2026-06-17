@@ -8,6 +8,7 @@ st.set_page_config(
 )
 
 st.markdown("""
+            
 <style>
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -145,10 +146,22 @@ html, body, [class*="css"]{
     font-weight:600 !important;
     display:block;
     margin:auto;
+    padding:0.25rem 1rem !important;
 }
 
-.stButton > button:hover{
-    background:#4338CA !important;
+.stButton > button:hover {
+    background: #4338CA !important;
+}
+
+/* Sidebar */
+section[data-testid="stSidebar"] {
+    background:  !important;
+    border-right: none !important;
+}
+section[data-testid="stSidebar"] * {
+    color: #ffffff !important;
+}
+    
 }
 
 </style>

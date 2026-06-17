@@ -22,6 +22,19 @@ st.markdown("""
         padding: 3px 12px; border-radius: 20px;
         font-weight: 600; font-size: 0.85rem;
     }
+            /* Admin Sidebar - Same as Career Recommender */
+section[data-testid="stSidebar"] {
+    background: linear-gradient(
+        180deg,
+        #2d2f8f 0%,
+        #1a1c6b 100%
+    ) !important;
+    border-right: none !important;
+}
+
+section[data-testid="stSidebar"] * {
+    color: white !important;
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -41,7 +54,7 @@ results = get_student_results(student["id"])
 
 if not results:
     st.info("🔍 No searches yet! Go to main page.")
-    st.page_link("app.py", label="→ Get Career Roadmap",
+    st.page_link("pages/Career_Recommender.py", label="→ Get Career Roadmap",
                  icon="🎯")
 else:
     st.markdown(f"**Total searches:** {len(results)}")
